@@ -4,7 +4,7 @@ version = "0.1"
 authors = [
   { name="Finn Fassbender", email="finn.fassbender@charite.de" },
 ]
-description = "Tools to create CONSORT and PRISMA flow diagrams"
+description = "Tools to create CONSORT-like flow diagrams"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
