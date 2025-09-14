@@ -137,7 +137,9 @@ class FigureOne:
         outformat: str = "png",
         verbose: bool = True,
     ) -> None:
+        # ------------------------------------------------------------------
         # Store base data and options
+        # ------------------------------------------------------------------
         self.data = data if columns is None else data[columns].copy()
         self.title = title
         self.subtitle = subtitle
@@ -150,13 +152,15 @@ class FigureOne:
         self.final_col = final_col
         self.final_labels = final_labels
 
-        # Store originals for runtime preparation
+        # Original step definitions for runtime preparation
         self.inclusion = inclusion or []
         self.exclusion = exclusion or []
         self.inclusion_criteria = inclusion_criteria
         self.exclusion_criteria = exclusion_criteria
 
+        # ------------------------------------------------------------------
         # Validate and store original group ids aligned to steps
+        # ------------------------------------------------------------------
         steps = len(self.inclusion) + len(self.exclusion)
         if group_ids is not None and len(group_ids) != steps:
             raise ValueError("group_ids must have one entry per step (len(inclusion)+len(exclusion))") # fmt: skip
@@ -197,10 +201,13 @@ class FigureOne:
         configuration dict aligned to the filtered steps for this df.
         """
 
+        # Helper to coerce to boolean while treating NA as False
         def _bool(col: str) -> pd.Series:
             return df[col].fillna(False).astype(bool)
 
+        # ------------------------------------------------------------------
         # Decide which steps to keep (per original index) without mutating self
+        # ------------------------------------------------------------------
         if not self.include_all_true:
             keep_incl = [not _bool(col).all() for col in self.inclusion]
             keep_excl = [_bool(col).any() for col in self.exclusion]
@@ -259,7 +266,9 @@ class FigureOne:
                 "gid_to_cumu": {},
             }
 
+        # ------------------------------------------------------------------
         # Trim group ids to kept steps
+        # ------------------------------------------------------------------
         kept_incl_idxs = [
             idx for idx in range(len(self.inclusion)) if keep_incl[idx]
         ]
@@ -269,9 +278,8 @@ class FigureOne:
             if keep_excl[idx]
         ]
         kept_indices = kept_incl_idxs + kept_excl_idxs
-        base_gids = (
-            self.group_ids
-            or list(range(len(self.inclusion + self.exclusion)))
+        base_gids = self.group_ids or list(
+            range(len(self.inclusion + self.exclusion))
         )
         trimmed_gids = [base_gids[i] for i in kept_indices]
 
@@ -282,7 +290,7 @@ class FigureOne:
                 group_order.append(gid)
             gid_to_indices.setdefault(gid, []).append(i)
 
-        # Names
+        # Group display names
         if self.group_names is None:
             ordered_names = [f"Step {i+1}" for i in range(len(group_order))]
             gid_to_name = {
@@ -293,7 +301,7 @@ class FigureOne:
                 gid: str(self.group_names[gid]) for gid in group_order
             }
 
-        # Cumulative flags
+        # Cumulative flags (whether side boxes show cumulative or per-step)
         if self.group_cumulative is None:
             cumulative = [True] * len(group_order)
         else:
@@ -334,7 +342,9 @@ class FigureOne:
         n = len(df)
         start_count = int(n)
 
+        # --------------------------------------------------------------
         # Precompute per-step condition series once
+        # --------------------------------------------------------------
         total_steps = len(cfg["step_labels"])
         n_incl = cfg["n_inclusion"]
         conds: List[pd.Series] = []
@@ -355,7 +365,9 @@ class FigureOne:
                 )
             conds.append(c.fillna(False).astype(bool))
 
+        # --------------------------------------------------------------
         # Single pass to compute removed counts and survivors after each step
+        # --------------------------------------------------------------
         removed_per_step: List[int] = []
         survivors_after_step: List[int] = []
         keep_mask = pd.Series([True] * n, index=df.index)
@@ -392,6 +404,7 @@ class FigureOne:
         comp = self._create_inclusion_exclusion_dict(data=data)
         df_current = self.data if data is None else data
 
+        # Build a Graphviz Digraph at high DPI for crisp output
         dot = Digraph(format=self.outformat)
         dot.attr(rankdir="TB", fontsize="10")
         dot.attr(dpi="300")
@@ -452,6 +465,7 @@ class FigureOne:
             dot.edge(s, x_name, arrowhead="none")
 
         if self.final_col is not None and self.final_col in df_current.columns:
+            # Optionally render final branching boxes (e.g., outcome levels)
             survivors = df_current[comp["survivors_mask"]]
             if self.ignore_nulls:
                 values = pd.unique(survivors[self.final_col].dropna())
